@@ -2,7 +2,7 @@
 # built on the runner, the binary by setup-go from go.mod's go directive, the
 # same toolchain test.yaml tests with, and copied in. For local from-source
 # builds use ./Dockerfile; keep this runtime stage in step with its last one.
-FROM alpine:3.24
+FROM alpine:3.25
 # ffmpeg derives every alternative rendition: the audio-only ones (a remux) and
 # the compatible HLS ones (a real transcode). Alpine's ffmpeg carries what that
 # needs — libx264 and libx265 to encode (H.264 up to 1080p, HEVC above it),

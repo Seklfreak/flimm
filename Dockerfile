@@ -32,7 +32,7 @@ COPY --from=frontend /app/frontend/dist frontend/dist
 RUN find frontend/dist -name '*.map' -delete
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${APP_VERSION}" -o /archive ./cmd/server
 
-FROM alpine:3.24
+FROM alpine:3.25
 # ffmpeg derives every alternative rendition: the audio-only ones (a remux) and
 # the compatible HLS ones (a real transcode). Alpine's ffmpeg carries what that
 # needs — libx264 and libx265 to encode (H.264 up to 1080p, HEVC above it),
