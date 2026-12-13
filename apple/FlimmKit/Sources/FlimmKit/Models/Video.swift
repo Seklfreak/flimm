@@ -341,6 +341,11 @@ public struct Video: Codable, Sendable, Hashable, Identifiable {
     public let streams: [MediaStream]?
     public let subtitles: [SubtitleTrack]
     public let sponsorblock: [SponsorSegment]
+    /// What each SponsorBlock category does in *this* video: the viewer's
+    /// global `sponsor_actions` with their overrides for its channel on top,
+    /// merged by the server. Nil on a server older than channel overrides;
+    /// read it through ``Prefs/forVideo(_:)`` rather than directly.
+    public let sponsorActions: [String: SponsorSetting]?
     public let stats: VideoStats
     public let tags: [String]
     public let playlists: [VideoPlaylistRef]
@@ -416,7 +421,7 @@ public struct Video: Codable, Sendable, Hashable, Identifiable {
         case hlsURL = "hlsUrl"
         case hlsState, hlsVariants
         case previewURL = "previewUrl"
-        case youtubeUrl, streams, subtitles, sponsorblock, stats, tags, playlists
+        case youtubeUrl, streams, subtitles, sponsorblock, sponsorActions, stats, tags, playlists
     }
 
     public init(from decoder: any Decoder) throws {
@@ -449,6 +454,10 @@ public struct Video: Codable, Sendable, Hashable, Identifiable {
         streams = try c.decodeIfPresent([MediaStream].self, forKey: .streams)
         subtitles = try c.decode(.subtitles, or: [])
         sponsorblock = try c.decode(.sponsorblock, or: [])
+        // A category value this client does not know counts as "off", the
+        // same reading Prefs gives one.
+        sponsorActions = (try? c.decodeIfPresent([String: String].self, forKey: .sponsorActions))?
+            .map { raw in raw.mapValues { SponsorSetting(rawValue: $0) ?? .off } }
         stats = try c.decode(.stats, or: VideoStats())
         tags = try c.decode(.tags, or: [])
         playlists = try c.decode(.playlists, or: [])

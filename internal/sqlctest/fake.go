@@ -7,6 +7,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/Seklfreak/flimm/internal/db/sqlc"
 )
@@ -52,6 +53,13 @@ type FakeQuerier struct {
 	ListPinnedChannelsFn          func(context.Context, uuid.UUID) ([]sqlc.PinnedChannel, error)
 	PinChannelFn                  func(context.Context, sqlc.PinChannelParams) error
 	UnpinChannelFn                func(context.Context, sqlc.UnpinChannelParams) error
+
+	// Nil-safe, unlike the rest: every video and channel read asks for
+	// overrides, and a test that is not about them should not have to say
+	// there are none.
+	GetChannelSponsorActionsFn    func(context.Context, sqlc.GetChannelSponsorActionsParams) ([]byte, error)
+	SetChannelSponsorActionsFn    func(context.Context, sqlc.SetChannelSponsorActionsParams) error
+	DeleteChannelSponsorActionsFn func(context.Context, sqlc.DeleteChannelSponsorActionsParams) error
 
 	UpsertPushDeviceFn    func(context.Context, sqlc.UpsertPushDeviceParams) error
 	DeletePushDeviceFn    func(context.Context, sqlc.DeletePushDeviceParams) (int64, error)
@@ -307,6 +315,27 @@ func (f *FakeQuerier) PinChannel(ctx context.Context, arg sqlc.PinChannelParams)
 
 func (f *FakeQuerier) UnpinChannel(ctx context.Context, arg sqlc.UnpinChannelParams) error {
 	return f.UnpinChannelFn(ctx, arg)
+}
+
+func (f *FakeQuerier) GetChannelSponsorActions(ctx context.Context, arg sqlc.GetChannelSponsorActionsParams) ([]byte, error) {
+	if f.GetChannelSponsorActionsFn == nil {
+		return nil, pgx.ErrNoRows
+	}
+	return f.GetChannelSponsorActionsFn(ctx, arg)
+}
+
+func (f *FakeQuerier) SetChannelSponsorActions(ctx context.Context, arg sqlc.SetChannelSponsorActionsParams) error {
+	if f.SetChannelSponsorActionsFn == nil {
+		return nil
+	}
+	return f.SetChannelSponsorActionsFn(ctx, arg)
+}
+
+func (f *FakeQuerier) DeleteChannelSponsorActions(ctx context.Context, arg sqlc.DeleteChannelSponsorActionsParams) error {
+	if f.DeleteChannelSponsorActionsFn == nil {
+		return nil
+	}
+	return f.DeleteChannelSponsorActionsFn(ctx, arg)
 }
 
 func (f *FakeQuerier) AddSeriesWatch(ctx context.Context, arg sqlc.AddSeriesWatchParams) error {

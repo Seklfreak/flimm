@@ -230,7 +230,10 @@ TubeArchivist, which is what explains an archive that looks incomplete.
   that are sometimes the point — intro, outro, recap, filler — are *offered*
   by default, because an intro is occasionally exactly what someone came for.
   Every client reads the same setting, so a category changed on the phone
-  behaves that way on the TV tonight.
+  behaves that way on the TV tonight. A channel can override any category —
+  a creator whose sponsor reads are worth hearing gets *off* for `sponsor`
+  there and nowhere else. The server merges the override into each of that
+  channel's videos, so the players never learn that overrides exist.
 - **Titles and thumbnails can come from DeArrow**, the crowd-sourced companion
   to SponsorBlock, and the two are separate settings: a viewer may trust what
   people wrote and not the frames they picked. *Manual* uses submissions only;

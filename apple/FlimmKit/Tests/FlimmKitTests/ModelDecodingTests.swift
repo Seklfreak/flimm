@@ -380,6 +380,20 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertEqual(me.prefs.everythingSort, .newest)
     }
 
+    /// Category names are keys, not field names: the snake_case strategy must
+    /// leave `music_offtopic` alone in both directions.
+    func testSponsorActionMapsKeepTheirCategoryNames() throws {
+        let channel = try decode(Channel.self, #"""
+        {"id": "UC1", "name": "One", "thumb_url": "", "description": "",
+         "sponsor_actions": {"sponsor": "off", "music_offtopic": "skip"}}
+        """#)
+        XCTAssertEqual(channel.sponsorActions, ["sponsor": .off, "music_offtopic": .skip])
+
+        let body = try FlimmCoding.encoder.encode(ChannelSponsorActionsBody(sponsorActions: ["music_offtopic": "skip"]))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: [String: String]])
+        XCTAssertEqual(object, ["sponsor_actions": ["music_offtopic": "skip"]])
+    }
+
     func testPrefsPatchOmitsUnsetFields() throws {
         let patch = PrefsPatch(subtitleLang: Prefs.subtitlesOff, theme: .light)
         let encoded = try FlimmCoding.encoder.encode(patch)

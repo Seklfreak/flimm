@@ -31,6 +31,10 @@ struct FeedsView: View {
     var body: some View {
         ScrollView {
             if searchText.isEmpty {
+                // The iPad lists the pins in its sidebar.
+                if horizontalSizeClass == .compact {
+                    PinnedChannelsStrip()
+                }
                 content
             }
         }

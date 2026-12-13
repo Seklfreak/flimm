@@ -575,7 +575,8 @@ final class WatchModel {
                 isStalled: engine.isBuffering && engine.isPlaying,
                 height: activeVariant?.height ?? 0,
                 segments: video?.sponsorblock ?? [],
-                prefs: prefs,
+                // The video carries the viewer's channel overrides merged in.
+                prefs: prefs.forVideo(video),
                 isMuted: engine.isMuted
             ),
             setGain: { [weak self] gain in self?.engine.setGain(dB: gain) }

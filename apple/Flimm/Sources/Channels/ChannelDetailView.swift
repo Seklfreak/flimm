@@ -15,6 +15,7 @@ struct ChannelDetailView: View {
     @State private var channelView: ChannelView = .all
     @State private var error: String?
     @State private var showFeedPicker = false
+    @State private var showSponsor = false
     /// The admin's "Find series": the request holds while TubeArchivist runs
     /// its discovery, and the screen says so under the header.
     @State private var seriesIndexing: SeriesIndexing?
@@ -70,6 +71,11 @@ struct ChannelDetailView: View {
                 ChannelFeedsSheet(channel: channel.summary) { await load() }
             }
         }
+        .sheet(isPresented: $showSponsor) {
+            if let channel {
+                ChannelSponsorSheet(channel: channel) { await load() }
+            }
+        }
         .task { await load() }
         // Debug builds can start the discovery at launch
         // (`FLIMM_INDEX_SERIES=1` with `FLIMM_OPEN_ROUTE=channel:<id>`): the
@@ -102,17 +108,32 @@ struct ChannelDetailView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        // Out of the menu: pinning is what puts a channel on the Feeds
+        // screen, and a menu toggle is a pin nobody finds.
+        ToolbarItem(placement: .topBarTrailing) {
+            let pinned = channel?.summary.pinned ?? false
+            Button {
+                Task { await setPinned(!pinned) }
+            } label: {
+                Image(systemName: pinned ? "pin.fill" : "pin")
+            }
+            .accessibilityLabel(pinned ? "Unpin" : "Pin")
+            .disabled(channel == nil)
+        }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Toggle("Pinned", isOn: Binding(
-                    get: { channel?.summary.pinned ?? false },
-                    set: { value in Task { await setPinned(value) } }
-                ))
                 Button {
                     showFeedPicker = true
                 } label: {
                     Label("In feeds…", systemImage: "tray.full")
                 }
+                Button {
+                    showSponsor = true
+                } label: {
+                    let changed = channel?.sponsorActions.count ?? 0
+                    Label(changed > 0 ? "SponsorBlock (\(changed) changed)…" : "SponsorBlock…", systemImage: "forward.end")
+                }
+                .disabled(channel == nil)
                 Button {
                     Task { await shuffle() }
                 } label: {
@@ -312,8 +333,7 @@ struct ChannelDetailView: View {
     }
 
     private func setPinned(_ value: Bool) async {
-        try? await app.client.setChannelPinned(channelId, pinned: value)
-        await app.refreshPinnedChannels()
+        await app.setChannelPinned(channelId, pinned: value)
         await load()
     }
 

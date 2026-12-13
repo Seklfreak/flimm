@@ -33,6 +33,7 @@ struct ChannelsView: View {
                         NavigationLink(value: Route.channel(channel.id)) {
                             ChannelRow(channel: channel)
                         }
+                        .channelPinActions(channel.id)
                     }
                 }
             }
@@ -52,6 +53,7 @@ struct ChannelsView: View {
                         NavigationLink(value: Route.channel(channel.id)) {
                             ChannelRow(channel: channel)
                         }
+                        .channelPinActions(channel.id)
                         .task { await pager.loadMoreIfNeeded(after: channel) }
                     }
                 }
@@ -211,5 +213,38 @@ struct ChannelRow: View {
         if let last = channel.lastUpload { parts.append("updated \(Fmt.relativeDay(last))") }
         parts.append(feeds.isEmpty ? "not in a feed" : "in \(feeds.joined(separator: ", "))")
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Pin or unpin a channel from a row: a long-press menu and a leading swipe,
+/// so pinning does not mean opening the channel first.
+private struct ChannelPinActions: ViewModifier {
+    let channelId: String
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        let pinned = app.isPinned(channel: channelId)
+        content
+            .contextMenu {
+                Button {
+                    Task { await app.setChannelPinned(channelId, pinned: !pinned) }
+                } label: {
+                    Label(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.slash" : "pin")
+                }
+            }
+            .swipeActions(edge: .leading) {
+                Button {
+                    Task { await app.setChannelPinned(channelId, pinned: !pinned) }
+                } label: {
+                    Label(pinned ? "Unpin" : "Pin", systemImage: pinned ? "pin.slash" : "pin")
+                }
+                .tint(Palette.accent)
+            }
+    }
+}
+
+private extension View {
+    func channelPinActions(_ channelId: String) -> some View {
+        modifier(ChannelPinActions(channelId: channelId))
     }
 }

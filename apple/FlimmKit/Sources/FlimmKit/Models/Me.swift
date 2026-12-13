@@ -151,6 +151,19 @@ public struct PrefsPatch: Codable, Sendable, Hashable {
 /// `ask` is the middle ground the categories that are *sometimes* the point —
 /// an intro, a recap — default to: the player offers a button instead of
 /// jumping, because sometimes that section is what someone came for.
+extension Prefs {
+    /// These preferences as they apply while `video` plays: its own
+    /// `sponsor_actions` (the viewer's overrides for its channel, merged by
+    /// the server) in place of the global ones. Every player hands SponsorBlock
+    /// this rather than the raw prefs, so a channel override reaches them all.
+    public func forVideo(_ video: Video?) -> Prefs {
+        guard let actions = video?.sponsorActions else { return self }
+        var copy = self
+        copy.sponsorActions = actions
+        return copy
+    }
+}
+
 public enum SponsorSetting: String, Codable, Sendable, Hashable, CaseIterable {
     case skip
     case ask

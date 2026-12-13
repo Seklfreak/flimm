@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/Layout";
 import { PrepareStatusLine, usePrepareStatus } from "@/components/PrepareRow";
 import { Segmented, Spinner, Toggle } from "@/components/ui";
 import { langName } from "@/player/Player";
-import { sponsorCategoryLabel } from "@/player/chapterMath";
+import { SPONSOR_CATEGORIES, SPONSOR_HINTS, sponsorCategoryLabel } from "@/player/chapterMath";
 import { Link } from "react-router";
 import { SUBTITLE_OFF } from "@/player/Player";
 
@@ -15,40 +15,12 @@ import { SUBTITLE_OFF } from "@/player/Player";
 // (`PATCH /me/prefs`) except where a row says otherwise — quality is per device
 // and lives in the player, which is the only place that knows what this browser
 // can decode.
-// The categories a viewer can have an opinion about, in the order they matter:
-// the three that interrupt a video without being part of it, then the ones
-// that are sometimes exactly what someone came for. The highlight is not here
-// — a point of interest is offered by the player and configures nothing.
-const SPONSOR_CATEGORIES = [
-  "sponsor",
-  "selfpromo",
-  "interaction",
-  "intro",
-  "outro",
-  "preview",
-  "filler",
-  "music_offtopic",
-  "exclusive_access",
-];
 
 const DEARROW_OPTIONS = [
   { value: "off", label: "Off" },
   { value: "manual", label: "Manual" },
   { value: "all", label: "All" },
 ];
-
-// "Skip" jumps it, "Ask" offers a button in the player, "Off" leaves it alone.
-const SPONSOR_HINTS: Record<string, string> = {
-  sponsor: "A paid promotion inside the video.",
-  selfpromo: "The creator's own merch, Patreon or channel plug.",
-  interaction: "\"Like and subscribe\".",
-  intro: "Titles and animation before the video starts.",
-  outro: "End cards and credits.",
-  preview: "A recap or a preview of what is coming.",
-  filler: "A tangent that is not part of the point.",
-  music_offtopic: "The non-music parts of a music video.",
-  exclusive_access: "A video the creator was given access or a product for.",
-};
 
 export default function SettingsPage() {
   const me = useMe();

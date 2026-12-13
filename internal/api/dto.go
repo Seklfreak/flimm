@@ -137,15 +137,20 @@ type VideoDetail struct {
 	HLSState string `json:"hls_state"`
 	// HLSVariants is every quality this video offers, tallest first. Each is
 	// derived independently on first request, so their states differ.
-	HLSVariants  []HLSVariantInfo   `json:"hls_variants"`
-	YoutubeURL   string             `json:"youtube_url"`
-	Streams      []StreamInfo       `json:"streams"`
-	Subtitles    []SubtitleTrack    `json:"subtitles"`
-	Sponsorblock []SponsorSegment   `json:"sponsorblock"`
-	Stats        VideoStats         `json:"stats"`
-	Tags         []string           `json:"tags"`
-	Playlists    []VideoPlaylistRef `json:"playlists"`
-	Channel      ChannelSummary     `json:"channel"`
+	HLSVariants  []HLSVariantInfo `json:"hls_variants"`
+	YoutubeURL   string           `json:"youtube_url"`
+	Streams      []StreamInfo     `json:"streams"`
+	Subtitles    []SubtitleTrack  `json:"subtitles"`
+	Sponsorblock []SponsorSegment `json:"sponsorblock"`
+	// SponsorActions is what each category does in *this* video: the
+	// viewer's global `sponsor_actions` with their overrides for its channel
+	// on top. Players obey this, not the prefs, so a channel override reaches
+	// every client without each one merging it.
+	SponsorActions map[string]string  `json:"sponsor_actions"`
+	Stats          VideoStats         `json:"stats"`
+	Tags           []string           `json:"tags"`
+	Playlists      []VideoPlaylistRef `json:"playlists"`
+	Channel        ChannelSummary     `json:"channel"`
 }
 
 // ---- chapters ----
@@ -209,6 +214,10 @@ type ChannelDetail struct {
 	// afford. 0 when nothing is queued *or* when the queue could not be read;
 	// a badge is not worth failing a page over.
 	QueuedCount int `json:"queued_count"`
+	// SponsorActions is what the viewer set differently for this channel:
+	// only the overridden categories; anything absent follows their global
+	// `sponsor_actions`. Never null.
+	SponsorActions map[string]string `json:"sponsor_actions"`
 }
 
 // ---- feed ----
@@ -507,15 +516,7 @@ func (p Prefs) validate() error {
 	if !validDeArrow[p.DeArrowThumbnails] {
 		return fmt.Errorf("invalid dearrow_thumbnails")
 	}
-	for category, action := range p.SponsorActions {
-		if !validSponsorActions[action] {
-			return fmt.Errorf("invalid sponsor_actions[%q]: %q", category, action)
-		}
-		if _, ok := defaultSponsorActions()[category]; !ok {
-			return fmt.Errorf("sponsor_actions has no category %q", category)
-		}
-	}
-	return nil
+	return validateSponsorActions(p.SponsorActions)
 }
 
 // parsePrefs overlays stored JSON on the defaults, so new keys get defaults.

@@ -391,7 +391,9 @@ export const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   // Query hands back the one cached answer, so this is a second reader and not
   // a second request.
   const loudness = useLoudness(video.id, loudnessOn && (playing || time > 0), showStats).data;
-  const sponsorActions = prefs.sponsor_actions ?? {};
+  // The video's own map has the viewer's overrides for this channel merged
+  // in by the server; the prefs are only a fallback for an older server.
+  const sponsorActions = video.sponsor_actions ?? prefs.sponsor_actions ?? {};
   // "Skipped the sponsor · Go back", for a few seconds after an automatic
   // skip: the segment is only skipped once, so going back plays it.
   // `landed` waits for `time` to catch up with the seek past the segment:

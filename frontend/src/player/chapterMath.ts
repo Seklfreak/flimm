@@ -183,3 +183,32 @@ const CATEGORY_LABELS: Record<string, string> = {
 export function sponsorCategoryLabel(category: string): string {
   return CATEGORY_LABELS[category] ?? category.replace(/_/g, " ");
 }
+
+// The categories a viewer can have an opinion about, in the order they matter:
+// the three that interrupt a video without being part of it, then the ones
+// that are sometimes exactly what someone came for. The highlight is not here
+// — a point of interest is offered by the player and configures nothing.
+export const SPONSOR_CATEGORIES = [
+  "sponsor",
+  "selfpromo",
+  "interaction",
+  "intro",
+  "outro",
+  "preview",
+  "filler",
+  "music_offtopic",
+  "exclusive_access",
+];
+
+// "Skip" jumps it, "Ask" offers a button in the player, "Off" leaves it alone.
+export const SPONSOR_HINTS: Record<string, string> = {
+  sponsor: "A paid promotion inside the video.",
+  selfpromo: "The creator's own merch, Patreon or channel plug.",
+  interaction: "\"Like and subscribe\".",
+  intro: "Titles and animation before the video starts.",
+  outro: "End cards and credits.",
+  preview: "A recap or a preview of what is coming.",
+  filler: "A tangent that is not part of the point.",
+  music_offtopic: "The non-music parts of a music video.",
+  exclusive_access: "A video the creator was given access or a product for.",
+};

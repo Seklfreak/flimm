@@ -401,6 +401,10 @@ export interface Video extends Omit<VideoSummary, "channel"> {
   streams?: StreamInfo[];
   subtitles: SubtitleTrack[];
   sponsorblock: SponsorSegment[];
+  /** What each SponsorBlock category does in *this* video: the viewer's
+   *  global `sponsor_actions` with their overrides for its channel on top.
+   *  Absent on a server older than channel overrides — fall back to prefs. */
+  sponsor_actions?: Record<string, string>;
   // `dislikes` is absent unless the deployment enabled Return YouTube Dislike
   // *and* the service knows this video — "nobody knows" rather than "none".
   stats: { views: number; likes: number; dislikes?: number };
@@ -440,6 +444,9 @@ export interface Channel extends ChannelSummary {
    *  download queue. Detail only — it costs a query per channel — and 0 both
    *  when nothing is queued and when the queue could not be read. */
   queued_count: number;
+  /** The viewer's SponsorBlock overrides for this channel: only the
+   *  categories set differently from their global `sponsor_actions`. */
+  sponsor_actions?: Record<string, string>;
 }
 
 export type FeedSort = "newest" | "oldest" | "shortest" | "longest";
@@ -703,6 +710,8 @@ export const api = {
   pinnedChannels: () => req<ChannelSummary[]>("/channels/pinned"),
   setChannelPinned: (id: string, pinned: boolean) =>
     req<void>(`/channels/${id}/pinned`, json("PUT", { pinned })),
+  setChannelSponsorActions: (id: string, sponsor_actions: Record<string, string>) =>
+    req<{ sponsor_actions: Record<string, string> }>(`/channels/${id}/sponsor_actions`, json("PUT", { sponsor_actions })),
   setChannelFeeds: (id: string, feed_ids: string[]) =>
     req<void>(`/channels/${id}/feeds`, json("PUT", { feed_ids })),
   markChannelSeen: (id: string) => req<void>(`/channels/${id}/mark-seen`, { method: "POST" }),

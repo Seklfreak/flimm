@@ -99,6 +99,19 @@ final class AppModel {
         pinnedChannels = loaded
     }
 
+    /// Pins or unpins from anywhere a channel shows up, and refreshes the
+    /// pins. Whether a channel is pinned is read from ``pinnedChannels``
+    /// (``isPinned(channel:)``) rather than a list row's own flag, which is
+    /// as old as the page it came on.
+    func setChannelPinned(_ id: String, pinned: Bool) async {
+        try? await client.setChannelPinned(id, pinned: pinned)
+        await refreshPinnedChannels()
+    }
+
+    func isPinned(channel id: String) -> Bool {
+        pinnedChannels.contains { $0.id == id }
+    }
+
     // MARK: - Coming back
 
     /// The scene stopped being the one on screen: the app was switched away

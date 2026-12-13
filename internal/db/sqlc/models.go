@@ -9,6 +9,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ChannelSponsorAction struct {
+	UserID    uuid.UUID          `json:"user_id"`
+	ChannelID string             `json:"channel_id"`
+	Actions   []byte             `json:"actions"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
 type DismissedVideo struct {
 	UserID      uuid.UUID          `json:"user_id"`
 	VideoID     string             `json:"video_id"`

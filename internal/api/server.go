@@ -302,6 +302,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/channels/pinned", s.listPinnedChannels)
 			r.Get("/channels/{id}", s.getChannel)
 			r.Put("/channels/{id}/pinned", s.setChannelPinned)
+			r.Put("/channels/{id}/sponsor_actions", s.setChannelSponsorActions)
 			r.Get("/channels/{id}/videos", s.listChannelVideos)
 			r.Get("/channels/{id}/playlists", s.listChannelPlaylists)
 			r.Put("/channels/{id}/feeds", s.setChannelFeeds)

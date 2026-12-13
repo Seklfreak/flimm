@@ -142,6 +142,7 @@ resume is the default action, and `t=` only exists to jump to a subtitle hit.
                { "type": "audio", "codec": "mp4a", "width": 0, "height": 0, "bitrate": 130000 } ],
   "subtitles": [ { "lang": "en", "source": "user|auto", "url": "/media/subtitles/yt-id/en.vtt" } ],
   "sponsorblock": [ { "category": "sponsor", "action_type": "skip", "start": 12.3, "end": 45.6 } ],
+  "sponsor_actions": { "sponsor": "skip", "intro": "ask", … },  // prefs + this channel's overrides
   "stats": { "views": 0, "likes": 0, "dislikes": 0 }, // see "Views and votes"; dislikes absent unless known
   "tags": [],
   "playlists": [ { "id": "PL…|custom-id", "name": "…", "position": 9, "count": 14 } ],
@@ -197,8 +198,13 @@ server that predates the field, which is the same thing. `chapter` segments
 never appear here — they come back from
 [`/videos/{id}/chapters`](#chapters) instead.
 
-What each *category* does is the viewer's, in `sponsor_actions` (below), and
-every client obeys it identically: `skip` seeks past the segment, `ask` offers
+What each *category* does is the viewer's, in `sponsor_actions` (below), which
+a viewer can override per channel (see [Per-channel SponsorBlock
+settings](#per-channel-sponsorblock-settings)). The video detail carries the
+result as its own `sponsor_actions` — the prefs with that channel's overrides
+merged in — and players read that map, not the prefs, so a channel override
+reaches every client without one of them merging it. (A server older than the
+field omits it; fall back to the prefs.) Every client obeys it identically: `skip` seeks past the segment, `ask` offers
 a button in the player for as long as playback is inside it, and `off` leaves
 it alone — still tinted on the timeline, since the tint says what a stretch of
 video is, not what will happen to it. A `mute` segment is muted for anything
@@ -259,6 +265,25 @@ video differ.
 
 `GET /channels/{id}` returns this plus `description` and `queued_count` — see
 [Queue depth on a channel](#queue-depth-on-a-channel).
+
+`GET /channels/{id}` also carries `sponsor_actions`: the viewer's per-channel
+SponsorBlock overrides, below.
+
+#### Per-channel SponsorBlock settings
+
+A viewer can set any category differently on one channel — leave a channel's
+sponsor reads alone, say, or skip one channel's intros. It is Flimm's own
+per-user state. `GET /channels/{id}` returns the overrides as
+`sponsor_actions`, holding **only** the categories set differently (an empty
+map when there are none); every other category follows the global
+`sponsor_actions` in Prefs. `PUT /channels/{id}/sponsor_actions` with
+`{ "sponsor_actions": { "sponsor": "off" } }` replaces them wholesale: a
+category left out follows the global setting again, and `{}` clears them. The
+values and categories are the ones Prefs accepts (400 otherwise); a channel TA
+does not know is 404. Players never read this map directly: every video of the
+channel carries the merged result (see VideoDetail). Set on the web channel
+page and in the iPhone/iPad app's channel menu; the TV obeys them but has no
+editor (`docs/apple-apps.md`).
 
 Channel pins work exactly like playlist pins (see "Pinned playlists"): Flimm's
 own per-user state, appended to the end of the pin order, and a pinned channel
@@ -559,6 +584,7 @@ every device the user has registered.
 | POST | `/channels` | **admin only** (403 otherwise): `{ "channel": "<URL, @handle or UC… id>" }` — subscribe a channel the archive may not know yet. The request **holds** while TubeArchivist's task resolves and creates it (up to ~40 s) and answers **200** `{ "status": "added", "channel": ChannelSummary }`; **202** `{ "status": "pending" }` when TA is still at it past the wait — the channel appears in the directory once the task lands; **502** with TA's reason in `error` when the task failed (a handle that does not resolve, a URL off youtube.com). The channel is read by id when the input carries one, otherwise found as the one channel new to the archive since the call, so two admins subscribing handles at the same moment both get `pending`. Web, iPhone and iPad wait on it and open the channel; the TV has no add-channel control |
 | GET | `/channels/pinned` | ChannelSummary[] the user pinned to the sidebar, in pin order; unpaged |
 | PUT | `/channels/{id}/pinned` | `{ "pinned": true\|false }` → 204. Pinning appends to the end; 404 for a channel TA does not know |
+| PUT | `/channels/{id}/sponsor_actions` | `{ "sponsor_actions": { "<category>": "skip\|ask\|off" } }` → 200 with the stored map. Replaces the viewer's per-channel overrides; `{}` clears them; 400 for an unknown category or value, 404 for a channel TA does not know |
 | GET | `/channels/{id}` | ChannelSummary + `description` |
 | GET | `/channels/{id}/videos` | `view=all\|unseen`, `sort`, paged |
 | GET | `/channels/{id}/playlists` | PlaylistSummary[] |

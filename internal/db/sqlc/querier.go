@@ -22,6 +22,7 @@ type Querier interface {
 	// Removes a channel from every feed the user owns (before re-adding it to the
 	// selected ones).
 	DeleteChannelFromUserFeeds(ctx context.Context, arg DeleteChannelFromUserFeedsParams) error
+	DeleteChannelSponsorActions(ctx context.Context, arg DeleteChannelSponsorActionsParams) error
 	DeleteFeed(ctx context.Context, arg DeleteFeedParams) (int64, error)
 	DeleteFeedChannels(ctx context.Context, feedID uuid.UUID) error
 	DeleteFeedPlaylists(ctx context.Context, feedID uuid.UUID) error
@@ -36,6 +37,7 @@ type Querier interface {
 	DismissVideo(ctx context.Context, arg DismissVideoParams) error
 	// Server-side: APNs said the token is dead, whoever it belonged to.
 	ForgetPushDevice(ctx context.Context, token string) error
+	GetChannelSponsorActions(ctx context.Context, arg GetChannelSponsorActionsParams) ([]byte, error)
 	GetFeed(ctx context.Context, arg GetFeedParams) (Feed, error)
 	GetPrefs(ctx context.Context, userID uuid.UUID) ([]byte, error)
 	GetUser(ctx context.Context, id uuid.UUID) (User, error)
@@ -100,6 +102,7 @@ type Querier interface {
 	PruneEmptyPlaylistSettings(ctx context.Context, userID uuid.UUID) error
 	// "Start over": position back to 0, completion untouched.
 	ResetPosition(ctx context.Context, arg ResetPositionParams) error
+	SetChannelSponsorActions(ctx context.Context, arg SetChannelSponsorActionsParams) error
 	SetFeedNotifiedAt(ctx context.Context, arg SetFeedNotifiedAtParams) error
 	SetFeedNotifySeeded(ctx context.Context, arg SetFeedNotifySeededParams) error
 	SetFeedPosition(ctx context.Context, arg SetFeedPositionParams) error

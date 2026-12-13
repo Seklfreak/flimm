@@ -61,6 +61,37 @@ struct RootSplitView: View {
                         .tag(NavigationModel.SidebarItem.tab(tab))
                 }
             }
+            // Pinned channels, as on the web sidebar; the phone shows them as
+            // a row on the Feeds screen instead.
+            if !app.pinnedChannels.isEmpty {
+                Section("Channels") {
+                    ForEach(app.pinnedChannels) { channel in
+                        Button {
+                            nav.openChannel(channel.id)
+                        } label: {
+                            HStack(spacing: 10) {
+                                ChannelAvatar(path: channel.thumbUrl, name: channel.name, size: 24)
+                                Text(channel.name).lineLimit(1)
+                                Spacer(minLength: 0)
+                                if channel.unseenCount > 0 {
+                                    Text("\(channel.unseenCount)")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button {
+                                Task { await app.setChannelPinned(channel.id, pinned: false) }
+                            } label: {
+                                Label("Unpin", systemImage: "pin.slash")
+                            }
+                        }
+                    }
+                }
+            }
             if !app.pinnedPlaylists.isEmpty {
                 Section("Pinned") {
                     ForEach(app.pinnedPlaylists) { playlist in

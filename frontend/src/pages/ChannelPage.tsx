@@ -6,6 +6,7 @@ import { invalidateFeedish, invalidateWatchState, keys, useChannel, useChannelPl
 import { plural, relativeDay } from "@/lib/format";
 import { Avatar, EmptyState, ErrorState, InfiniteSentinel, PinIcon, Segmented, Spinner } from "@/components/ui";
 import { InFeedsControl } from "@/components/InFeedsControl";
+import { ChannelSponsorControl } from "@/components/ChannelSponsorControl";
 import { VideoCard, VideoGrid } from "@/components/VideoCard";
 import { PlaylistCard } from "@/pages/PlaylistsPage";
 
@@ -148,6 +149,7 @@ export default function ChannelPage() {
                   invalidateFeedish(qc);
                 }}
               />
+              <ChannelSponsorControl channel={c} />
               <button className="seg" onClick={() => void markAll()} disabled={marking || c.unseen_count === 0}>
                 {marking ? "Marking…" : "Mark all seen"}
               </button>

@@ -547,7 +547,8 @@ final class TVWatchModel {
                 isStalled: player.timeControlStatus == .waitingToPlayAtSpecifiedRate,
                 height: activeVariant?.height ?? 0,
                 segments: video?.sponsorblock ?? [],
-                prefs: prefs,
+                // The video carries the viewer's channel overrides merged in.
+                prefs: prefs.forVideo(video),
                 isMuted: player.isMuted
             ),
             setGain: { [weak self] gain in self?.player.volume = LoudnessGain.volume(forGainDB: gain) }

@@ -113,6 +113,22 @@ extension APIClient {
         try await discard(.put, "/channels/\(esc(id))/pinned", body: PinnedBody(pinned: pinned))
     }
 
+    /// The viewer's SponsorBlock overrides for a channel, replaced wholesale:
+    /// a category left out follows the global setting again, and an empty map
+    /// clears them all. Returns what was stored.
+    @discardableResult
+    public func setChannelSponsorActions(
+        _ id: String,
+        actions: [String: SponsorSetting]
+    ) async throws -> [String: SponsorSetting] {
+        let response: ChannelSponsorActionsBody = try await send(
+            .put,
+            "/channels/\(esc(id))/sponsor_actions",
+            body: ChannelSponsorActionsBody(sponsorActions: actions.mapValues(\.rawValue))
+        )
+        return response.sponsorActions.compactMapValues { SponsorSetting(rawValue: $0) }
+    }
+
     /// The "In feeds:" control — replaces the channel's feed membership.
     public func setChannelFeeds(_ id: String, feedIds: [String]) async throws {
         try await discard(.put, "/channels/\(esc(id))/feeds", body: FeedIDList(feedIds: feedIds))
@@ -230,6 +246,7 @@ public enum ChannelView: String, Codable, Sendable, CaseIterable {
 struct IDList: Encodable { let ids: [String] }
 struct FeedIDList: Encodable { let feedIds: [String] }
 struct PinnedBody: Encodable { let pinned: Bool }
+struct ChannelSponsorActionsBody: Codable { let sponsorActions: [String: String] }
 struct MusicBody: Encodable { let music: Bool }
 struct NameBody: Encodable { let name: String }
 struct WatchedBody: Encodable { let watched: Bool }

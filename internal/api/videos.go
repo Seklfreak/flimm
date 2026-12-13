@@ -430,25 +430,36 @@ func (s *Server) getVideo(w http.ResponseWriter, r *http.Request) {
 		s.writeTAError(w, "channel summary", err)
 		return
 	}
+	prefs, err := s.loadPrefs(r, uid)
+	if err != nil {
+		s.writeDBError(w, "load prefs", err)
+		return
+	}
+	overrides, err := s.channelSponsorActions(r.Context(), uid, v.Channel.ChannelID)
+	if err != nil {
+		s.writeDBError(w, "channel sponsor actions", err)
+		return
+	}
 	detail := VideoDetail{
-		VideoSummary: items[0],
-		Description:  v.Description,
-		Height:       v.Height(),
-		MediaURL:     "/media/video/" + v.YoutubeID + ".mp4",
-		AudioURL:     "/media/audio/" + v.YoutubeID + media.AudioExt,
-		AudioAACURL:  "/media/audio/" + v.YoutubeID + media.AudioAACExt,
-		PreviewURL:   previewTrackURL(v.YoutubeID),
-		HLSURL:       hlsURL(v.YoutubeID, media.HLSDefaultOffered(v.Height())),
-		HLSState:     string(s.hlsState(v.YoutubeID, media.HLSDefaultOffered(v.Height()))),
-		HLSVariants:  s.hlsVariants(v.YoutubeID, v.Height()),
-		YoutubeURL:   "https://www.youtube.com/watch?v=" + v.YoutubeID,
-		Streams:      []StreamInfo{},
-		Subtitles:    []SubtitleTrack{},
-		Sponsorblock: <-sponsorCh,
-		Stats:        <-votesCh,
-		Tags:         v.Tags,
-		Playlists:    []VideoPlaylistRef{},
-		Channel:      *ch,
+		VideoSummary:   items[0],
+		Description:    v.Description,
+		Height:         v.Height(),
+		MediaURL:       "/media/video/" + v.YoutubeID + ".mp4",
+		AudioURL:       "/media/audio/" + v.YoutubeID + media.AudioExt,
+		AudioAACURL:    "/media/audio/" + v.YoutubeID + media.AudioAACExt,
+		PreviewURL:     previewTrackURL(v.YoutubeID),
+		HLSURL:         hlsURL(v.YoutubeID, media.HLSDefaultOffered(v.Height())),
+		HLSState:       string(s.hlsState(v.YoutubeID, media.HLSDefaultOffered(v.Height()))),
+		HLSVariants:    s.hlsVariants(v.YoutubeID, v.Height()),
+		YoutubeURL:     "https://www.youtube.com/watch?v=" + v.YoutubeID,
+		Streams:        []StreamInfo{},
+		Subtitles:      []SubtitleTrack{},
+		Sponsorblock:   <-sponsorCh,
+		SponsorActions: effectiveSponsorActions(prefs.SponsorActions, overrides),
+		Stats:          <-votesCh,
+		Tags:           v.Tags,
+		Playlists:      []VideoPlaylistRef{},
+		Channel:        *ch,
 	}
 	if detail.Tags == nil {
 		detail.Tags = []string{}

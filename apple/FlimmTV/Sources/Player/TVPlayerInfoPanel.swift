@@ -113,7 +113,7 @@ struct TVPlayerInfoPanel: View {
             // belong to the transport bar), and this panel is where the TV
             // puts everything the remote's own buttons do not do.
             if let offer = SponsorRules.segmentToOffer(
-                at: model.currentTime, in: model.video?.sponsorblock ?? [], prefs: model.prefs
+                at: model.currentTime, in: model.video?.sponsorblock ?? [], prefs: model.prefs.forVideo(model.video)
             ) {
                 Button {
                     model.seek(to: offer.end)

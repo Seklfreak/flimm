@@ -282,3 +282,19 @@ final class SkipNoticeTests: XCTestCase {
         XCTAssertNil(notice.segment)
     }
 }
+
+final class PrefsForVideoTests: XCTestCase {
+    func testAVideosOwnSponsorActionsReplaceTheGlobalOnes() throws {
+        let json = #"""
+        {"id": "v1", "title": "t", "channel": {"id": "UC1", "name": "One", "thumb_url": ""},
+         "sponsorblock": [{"category": "sponsor", "action_type": "skip", "start": 10, "end": 20}],
+         "sponsor_actions": {"sponsor": "off", "intro": "skip"}}
+        """#
+        let video = try FlimmCoding.decoder.decode(Video.self, from: Data(json.utf8))
+        let prefs = Prefs().forVideo(video)
+        XCTAssertEqual(prefs.sponsorActions["sponsor"], .off)
+        XCTAssertNil(SponsorRules.segmentToSkip(at: 15, in: video.sponsorblock, prefs: prefs))
+        // Without the field (an older server), the global settings stand.
+        XCTAssertEqual(Prefs().forVideo(nil).sponsorActions, Prefs().sponsorActions)
+    }
+}

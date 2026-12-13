@@ -69,15 +69,21 @@ What is there:
     covers the account, every field of `Prefs`, the per-device video quality,
     feed management, the app version, sign out and "change server".
   - **Tabs** — Feeds · Channels · Playlists · History with `.searchable` in
-    the header. The pinned feed is the launch screen. Video cards carry the
+    the header. The pinned feed is the launch screen, with the pinned
+    channels as a row of avatars across its top (the phone's version of the
+    web sidebar's channel pins; long-press to unpin). Video cards carry the
     resume pill, seen check, duration and progress bar; lists page on the last
     row and pull to refresh.
   - **Editing** — the feed editor (name, channel multi-select, a series picker, sort, hide
     seen, Shorts, subtitles-only, pin), feed reordering, the channel directory
-    and channel page with the "In feeds:" control and mark-seen, playlists with
+    and channel page with the "In feeds:" control, a pin button in the
+    toolbar, per-channel SponsorBlock settings and mark-seen (directory rows pin
+    and unpin by long-press or a leading swipe), playlists with
     the pin and music toggles, and history with swipe-to-delete.
   - **Player** — a custom shell over `AVPlayerLayer` (not `VideoPlayer`, so
-    the scrubber is ours): resume with a "Resumed from … · Start over" toast,
+    the scrubber is ours): the channel under the video opens its page (the
+    player closes, keeping the position, and the Channels section shows it),
+    resume with a "Resumed from … · Start over" toast,
     a 10 s heartbeat that flushes on pause, seek, background and dismiss,
     context-carrying previous/next and autoplay, shuffle by new seed starting
     at `nav.first`, chapter ticks plus a chapter list, SponsorBlock tints with
@@ -111,7 +117,8 @@ What is there:
       class mid-flow, which tears one shell down and builds the other, so
       nothing about "where am I" may live in a shell's `@State`. The sidebar is
       the web client's: feeds with unseen counts and the pinned one first, a
-      Library section, pinned playlists, and Settings at the bottom. Pinned
+      Library section, pinned channels, pinned playlists, and Settings at the
+      bottom. Pinned channels open in the Channels section. Pinned
       playlists and Settings are pushes onto a section's own stack rather than
       sections of their own, so both shells can express them.
     - **Grids.** Video lists, the playlist list and search's video results lay
@@ -774,7 +781,13 @@ exercise.
   *Jump to the highlight* pill above the transport bar, and the TV — which has
   no scrubber worth hunting on — carries the same jump as an action in the
   Info panel. It is offered only while playback is before it, and regardless
-  of `skip_sponsors`. All of that lives in `SponsorRules` and
+  of `skip_sponsors`. Every player hands `SponsorRules` the prefs *for the
+  video* (`Prefs.forVideo`), which swaps in the video's own `sponsor_actions` —
+  the viewer's per-channel overrides merged by the server. The overrides are
+  edited from the channel page's menu on the phone and iPad
+  (`ChannelSponsorSheet`); the TV obeys them but has **no editor**, a
+  deliberate choice: nine per-category pickers per channel is a settings form,
+  which is the phone's job, not the remote's. All of that lives in `SponsorRules` and
   `SponsorMuteTracker` in FlimmKit — the phone drives its mute through
   `PlayerEngine`, the TV sets `AVPlayer.isMuted` directly, and neither decides
   anything of its own.

@@ -205,10 +205,16 @@ func (s *Server) getChannel(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		s.log.Warn("channel queued count", "channel", c.ChannelID, "err", err)
 	}
+	overrides, err := s.channelSponsorActions(r.Context(), uid, c.ChannelID)
+	if err != nil {
+		s.writeDBError(w, "channel sponsor actions", err)
+		return
+	}
 	writeJSON(w, http.StatusOK, ChannelDetail{
 		ChannelSummary: *cs,
 		Description:    c.ChannelDescription,
 		QueuedCount:    queued,
+		SponsorActions: overrides,
 	})
 }
 

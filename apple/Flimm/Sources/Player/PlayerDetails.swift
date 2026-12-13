@@ -6,6 +6,9 @@ struct VideoHeader: View {
     let model: WatchModel
     let video: Video
 
+    @Environment(NavigationModel.self) private var nav
+    @Environment(PlayerCoordinator.self) private var player
+
     @State private var descriptionExpanded = false
 
     var body: some View {
@@ -17,24 +20,42 @@ struct VideoHeader: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             votes
-            HStack(spacing: 10) {
-                ChannelAvatar(path: video.channel.thumbUrl, name: video.channel.name, size: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(video.channel.name)
-                        .font(.subheadline.weight(.bold))
-                        .lineLimit(1)
-                    Text(channelMeta)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            // The channel opens its page, as the name does on the web: the
+            // player closes (the position is kept, as on any close) and the
+            // Channels section shows the channel.
+            Button(action: openChannel) {
+                HStack(spacing: 10) {
+                    ChannelAvatar(path: video.channel.thumbUrl, name: video.channel.name, size: 40)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(video.channel.name)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(channelMeta)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the channel")
             actions
             if !video.description.isEmpty {
                 description
             }
         }
+    }
+
+    private func openChannel() {
+        player.isFullScreen = false
+        player.dismiss()
+        nav.openChannel(video.channel.id)
     }
 
     /// Counts, not controls: nothing here votes on YouTube's behalf. The

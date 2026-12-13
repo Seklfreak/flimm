@@ -73,19 +73,29 @@ public struct Channel: Codable, Sendable, Hashable, Identifiable {
     /// it costs the server a query per channel — and it is 0 both when
     /// nothing is queued and when the queue could not be read.
     public let queuedCount: Int
+    /// The viewer's SponsorBlock overrides for this channel: only the
+    /// categories set differently from their global ``Prefs/sponsorActions``.
+    public let sponsorActions: [String: SponsorSetting]
 
     public var id: String { summary.id }
     public var name: String { summary.name }
 
-    public init(summary: ChannelSummary, description: String, queuedCount: Int = 0) {
+    public init(
+        summary: ChannelSummary,
+        description: String,
+        queuedCount: Int = 0,
+        sponsorActions: [String: SponsorSetting] = [:]
+    ) {
         self.summary = summary
         self.description = description
         self.queuedCount = queuedCount
+        self.sponsorActions = sponsorActions
     }
 
     private enum CodingKeys: String, CodingKey {
         case description
         case queuedCount
+        case sponsorActions
     }
 
     public init(from decoder: any Decoder) throws {
@@ -93,6 +103,8 @@ public struct Channel: Codable, Sendable, Hashable, Identifiable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         description = try c.decode(.description, or: "")
         queuedCount = try c.decode(.queuedCount, or: 0)
+        sponsorActions = ((try? c.decodeIfPresent([String: String].self, forKey: .sponsorActions)) ?? nil)?
+            .compactMapValues { SponsorSetting(rawValue: $0) } ?? [:]
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -100,6 +112,7 @@ public struct Channel: Codable, Sendable, Hashable, Identifiable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(description, forKey: .description)
         try c.encode(queuedCount, forKey: .queuedCount)
+        try c.encode(sponsorActions.mapValues(\.rawValue), forKey: .sponsorActions)
     }
 }
 

@@ -217,7 +217,7 @@ struct WatchView: View {
         // which hides itself after a few seconds: a skip button you
         // have to tap the screen to see is one tap worse than useless.
         if let offer = SponsorRules.segmentToOffer(
-            at: model.engine.currentTime, in: model.video?.sponsorblock ?? [], prefs: model.prefs
+            at: model.engine.currentTime, in: model.video?.sponsorblock ?? [], prefs: model.prefs.forVideo(model.video)
         ) {
             SkipSegmentButton(category: offer.category) { model.seek(to: offer.end) }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
