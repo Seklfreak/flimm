@@ -393,6 +393,36 @@ struct SkipSegmentButton: View {
     }
 }
 
+/// "Skipped the sponsor · Go back": shown for a few seconds after SponsorBlock
+/// skipped a segment for the viewer (``SkipNotice``), so what was skipped can
+/// still be watched.
+struct SkippedSegmentNote: View {
+    let category: String
+    let goBack: () -> Void
+
+    var body: some View {
+        // Light, with dark text, rather than the dark chips beside it: it is
+        // the one of them that has to be *read* within a few seconds.
+        Button(action: goBack) {
+            HStack(spacing: 6) {
+                Text("Skipped \(SponsorRules.label(category).lowercased())")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.black.opacity(0.7))
+                Image(systemName: "gobackward")
+                    .font(.caption2.weight(.bold))
+                Text("Go back")
+                    .font(.footnote.weight(.bold))
+            }
+            .foregroundStyle(Color.black)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.94), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Skipped \(SponsorRules.label(category).lowercased()). Go back")
+    }
+}
+
 /// "Jump to the highlight": the one thing a SponsorBlock point of interest is
 /// for. Never automatic — a highlight is offered, never taken for the viewer —
 /// and offered whatever the skip preference says, because this is a tap, not

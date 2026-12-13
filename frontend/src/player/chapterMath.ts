@@ -122,6 +122,20 @@ export function segmentToMute(segments: SponsorSegment[], time: number, actions:
   );
 }
 
+// ---- "Skipped the sponsor · Go back" ---------------------------------------
+
+// Seconds of playback past a skipped segment's end that the note stays up.
+export const SKIP_NOTICE_SECONDS = 6;
+
+// Whether `time` is in the few seconds after a skipped segment, when the note
+// is on offer; leaving that stretch — a seek elsewhere — answers it. The
+// second of slack before the end allows for the seek past it landing a hair
+// short. Mirrors FlimmKit's SkipNotice.
+export function inSkipNoticeWindow(skipped: SponsorSegment, time: number): boolean {
+  const since = time - skipped.end;
+  return since >= -1 && since < SKIP_NOTICE_SECONDS;
+}
+
 // ---- The highlight --------------------------------------------------------
 
 // How far ahead of playback the highlight has to be for jumping to it to be

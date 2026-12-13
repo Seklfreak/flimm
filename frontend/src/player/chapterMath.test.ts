@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   chapterMarkerPercents,
+  SKIP_NOTICE_SECONDS,
+  inSkipNoticeWindow,
   currentChapterIndex,
   nextChapterStart,
   prevChapterStart,
@@ -181,5 +183,16 @@ describe("sponsorCategoryLabel", () => {
     expect(sponsorCategoryLabel("sponsor")).toBe("Sponsor");
     expect(sponsorCategoryLabel("music_offtopic")).toBe("Non-music section");
     expect(sponsorCategoryLabel("some_new_thing")).toBe("some new thing");
+  });
+});
+
+describe("inSkipNoticeWindow", () => {
+  const seg = { category: "sponsor", action_type: "skip" as const, start: 10, end: 20 };
+  it("is the few seconds after the segment", () => {
+    expect(inSkipNoticeWindow(seg, 20)).toBe(true);
+    expect(inSkipNoticeWindow(seg, 19.8)).toBe(true); // the seek landed a hair short
+    expect(inSkipNoticeWindow(seg, 20 + SKIP_NOTICE_SECONDS)).toBe(false);
+    expect(inSkipNoticeWindow(seg, 12)).toBe(false);
+    expect(inSkipNoticeWindow(seg, 60)).toBe(false);
   });
 });

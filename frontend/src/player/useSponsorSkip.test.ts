@@ -26,15 +26,40 @@ describe("useSponsorSkip", () => {
   it("seeks past a skip segment", () => {
     const { el, tick } = fakeVideo();
     const skipped: SponsorSegment[] = [];
-    renderHook(() => useSponsorSkip(el, segments, true, actions, (s) => skipped.push(s)));
+    renderHook(() => useSponsorSkip(el, "v1", segments, true, actions, (s) => skipped.push(s)));
     tick(12);
     expect(el.currentTime).toBe(20);
     expect(skipped).toHaveLength(1);
   });
 
+  it("skips a segment once, so seeking back into it plays it", () => {
+    const { el, tick } = fakeVideo();
+    const skipped: SponsorSegment[] = [];
+    renderHook(() => useSponsorSkip(el, "v1", segments, true, actions, (s) => skipped.push(s)));
+    tick(12);
+    expect(el.currentTime).toBe(20);
+    tick(11); // the viewer seeks back to watch it
+    expect(el.currentTime).toBe(11);
+    tick(15);
+    expect(el.currentTime).toBe(15);
+    expect(skipped).toHaveLength(1);
+  });
+
+  it("skips again in the next video", () => {
+    const { el, tick } = fakeVideo();
+    const { rerender } = renderHook(({ id }) => useSponsorSkip(el, id, segments, true, actions), {
+      initialProps: { id: "v1" },
+    });
+    tick(12);
+    expect(el.currentTime).toBe(20);
+    rerender({ id: "v2" });
+    tick(12);
+    expect(el.currentTime).toBe(20);
+  });
+
   it("mutes for a mute segment and restores after it", () => {
     const { el, tick } = fakeVideo();
-    renderHook(() => useSponsorSkip(el, segments, true, actions));
+    renderHook(() => useSponsorSkip(el, "v1", segments, true, actions));
     tick(35);
     expect(el.muted).toBe(true);
     tick(41);
@@ -44,7 +69,7 @@ describe("useSponsorSkip", () => {
   it("leaves a viewer who was already muted muted", () => {
     const { el, tick } = fakeVideo();
     el.muted = true;
-    renderHook(() => useSponsorSkip(el, segments, true, actions));
+    renderHook(() => useSponsorSkip(el, "v1", segments, true, actions));
     tick(35);
     expect(el.muted).toBe(true);
     tick(41);
@@ -53,7 +78,7 @@ describe("useSponsorSkip", () => {
 
   it("keeps the viewer's choice when they unmute inside the segment", () => {
     const { el, tick } = fakeVideo();
-    renderHook(() => useSponsorSkip(el, segments, true, actions));
+    renderHook(() => useSponsorSkip(el, "v1", segments, true, actions));
     tick(32);
     el.muted = false; // the viewer overrides it
     tick(35);
@@ -62,7 +87,7 @@ describe("useSponsorSkip", () => {
 
   it("unmutes when the player goes away mid-segment", () => {
     const { el, tick } = fakeVideo();
-    const { unmount } = renderHook(() => useSponsorSkip(el, segments, true, actions));
+    const { unmount } = renderHook(() => useSponsorSkip(el, "v1", segments, true, actions));
     tick(35);
     expect(el.muted).toBe(true);
     unmount();
@@ -71,7 +96,7 @@ describe("useSponsorSkip", () => {
 
   it("does nothing when the preference is off", () => {
     const { el, tick } = fakeVideo();
-    renderHook(() => useSponsorSkip(el, segments, false, actions));
+    renderHook(() => useSponsorSkip(el, "v1", segments, false, actions));
     tick(12);
     expect(el.currentTime).toBe(12);
     tick(35);

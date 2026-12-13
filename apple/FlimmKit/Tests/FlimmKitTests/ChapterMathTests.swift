@@ -230,3 +230,55 @@ final class SponsorRulesTests: XCTestCase {
         XCTAssertEqual(SponsorRules.label("some_new_category"), "some new category")
     }
 }
+
+@MainActor
+final class SponsorRunnerTests: XCTestCase {
+    private let segments = [SponsorSegment(category: "sponsor", start: 10, end: 30)]
+
+    func testSkipsASegmentOnceSoSeekingBackPlaysIt() {
+        let runner = SponsorRunner()
+        let first = runner.tick(at: 12, segments: segments, prefs: Prefs(), isMuted: false)
+        XCTAssertEqual(first.skipTo, 30)
+        XCTAssertEqual(first.skippedLabel, "Sponsor")
+        // The viewer seeks back to watch it.
+        let back = runner.tick(at: 11, segments: segments, prefs: Prefs(), isMuted: false)
+        XCTAssertNil(back.skipTo)
+        XCTAssertNil(back.skippedLabel)
+    }
+
+    func testANewVideoSkipsAgain() {
+        let runner = SponsorRunner()
+        _ = runner.tick(at: 12, segments: segments, prefs: Prefs(), isMuted: false)
+        runner.reset()
+        XCTAssertEqual(runner.tick(at: 12, segments: segments, prefs: Prefs(), isMuted: false).skipTo, 30)
+    }
+}
+
+final class SkipNoticeTests: XCTestCase {
+    private let segment = SponsorSegment(category: "sponsor", start: 10, end: 20)
+
+    func testWaitsForTheSkipToLandThenGoesAfterAFewSeconds() {
+        var notice = SkipNotice()
+        notice.skipped(segment)
+        // The seek has not landed: the clock still reads from inside.
+        notice.update(currentTime: 12)
+        XCTAssertNil(notice.segment)
+        notice.update(currentTime: 19.8)
+        XCTAssertEqual(notice.segment, segment)
+        notice.update(currentTime: 25)
+        XCTAssertEqual(notice.segment, segment)
+        notice.update(currentTime: 20 + SkipNotice.window)
+        XCTAssertNil(notice.segment)
+        // Gone for good: back in the window does not bring it back.
+        notice.update(currentTime: 21)
+        XCTAssertNil(notice.segment)
+    }
+
+    func testGoesWhenPlaybackLeavesThatStretch() {
+        var notice = SkipNotice()
+        notice.skipped(segment)
+        notice.update(currentTime: 20)
+        notice.update(currentTime: 5)
+        XCTAssertNil(notice.segment)
+    }
+}

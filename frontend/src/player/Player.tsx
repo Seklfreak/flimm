@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { HLSState, Prefs, SubtitleTrack, Video, VideoSummary } from "@/lib/api";
+import type { HLSState, Prefs, SponsorSegment, SubtitleTrack, Video, VideoSummary } from "@/lib/api";
 import { fmtDuration } from "@/lib/format";
 import { refreshMediaSession, retryMediaUrl } from "@/lib/media";
 import { trackPlay } from "@/lib/analytics";
@@ -15,7 +15,7 @@ import { useStallReport } from "./useStallReport";
 import { useRendition } from "./useRendition";
 import { Scrubber } from "./Scrubber";
 import { PlaybackStats } from "./PlaybackStats";
-import { currentChapterIndex, highlightToOffer, nextChapterStart, prevChapterStart, segmentToOffer, sponsorCategoryLabel } from "./chapterMath";
+import { currentChapterIndex, highlightToOffer, inSkipNoticeWindow, nextChapterStart, prevChapterStart, segmentToOffer, sponsorCategoryLabel } from "./chapterMath";
 import { HLS_CONFIG, loadHls } from "./hls";
 import {
   archivePlays,
@@ -392,7 +392,22 @@ export const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
   // a second request.
   const loudness = useLoudness(video.id, loudnessOn && (playing || time > 0), showStats).data;
   const sponsorActions = prefs.sponsor_actions ?? {};
-  useSponsorSkip(el, video.sponsorblock, prefs.skip_sponsors, sponsorActions);
+  // "Skipped the sponsor · Go back", for a few seconds after an automatic
+  // skip: the segment is only skipped once, so going back plays it.
+  // `landed` waits for `time` to catch up with the seek past the segment:
+  // until then it still reads from inside it, which would retire the note
+  // before it was ever drawn.
+  const [skipped, setSkipped] = useState<{ segment: SponsorSegment; landed: boolean } | null>(null);
+  const onSponsorSkip = useCallback((segment: SponsorSegment) => setSkipped({ segment, landed: false }), []);
+  useSponsorSkip(el, video.id, video.sponsorblock, prefs.skip_sponsors, sponsorActions, onSponsorSkip);
+  const inWindow = skipped ? inSkipNoticeWindow(skipped.segment, time) : false;
+  useEffect(() => {
+    if (!skipped) return;
+    if (!skipped.landed && inWindow) setSkipped({ ...skipped, landed: true });
+    else if (skipped.landed && !inWindow) setSkipped(null);
+  }, [skipped, inWindow]);
+  const skippedShown = skipped?.landed ? skipped.segment : null;
+  useEffect(() => setSkipped(null), [video.id]);
   // A category the viewer set to "ask" is a button, not a jump: offered while
   // playback is inside the segment, gone the moment it is past.
   const offer = prefs.skip_sponsors ? segmentToOffer(video.sponsorblock, time, sponsorActions) : undefined;
@@ -731,6 +746,28 @@ export const Player = forwardRef<PlayerHandle, PlayerProps>(function Player(
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
               <path d="M5 5l7 7-7 7M13 5l7 7-7 7" />
             </svg>
+          </button>
+        )}
+
+        {/* "Skipped the sponsor · Go back": light with dark text, unlike the
+            chips around it, because it has to be read in a few seconds. Top
+            left, where captions never reach; below "Resumed from" if both are
+            up. */}
+        {skippedShown && !ended && (
+          <button
+            className={`absolute left-3.5 ${resumedFrom !== null ? "top-14" : "top-3.5"} flex items-center gap-1.5 rounded-full bg-white/95 py-1.5 pl-3 pr-3 text-[12px] font-bold text-neutral-900 shadow`}
+            onClick={() => {
+              setSkipped(null);
+              seekTo(skippedShown.start);
+            }}
+          >
+            <span className="font-semibold text-neutral-600">
+              Skipped {sponsorCategoryLabel(skippedShown.category).toLowerCase()}
+            </span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" />
+            </svg>
+            <span>Go back</span>
           </button>
         )}
 

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { SponsorSegment } from "@/lib/api";
 import { segmentToMute, segmentToSkip, type SponsorActions } from "./chapterMath";
 
@@ -8,13 +8,24 @@ import { segmentToMute, segmentToSkip, type SponsorActions } from "./chapterMath
 // set to "ask" is *not* acted on here — the player offers a button for it —
 // and one set to "off" does nothing at all. Which is which is decided in
 // chapterMath, shared with the scrubber and mirrored in FlimmKit.
+//
+// Each segment is skipped once per video. A viewer who seeks back into one
+// after it was skipped wants to see it, so it plays; skipping it again would
+// make it impossible to reach. `videoId` scopes that memory: a new video starts
+// with nothing skipped, a refetch of the same one keeps it.
 export function useSponsorSkip(
   video: HTMLVideoElement | null,
+  videoId: string,
   segments: SponsorSegment[],
   enabled: boolean,
   actions: SponsorActions,
   onSkip?: (s: SponsorSegment) => void,
 ) {
+  const skipped = useRef(new Set<string>());
+  useEffect(() => {
+    skipped.current = new Set();
+  }, [videoId]);
+
   useEffect(() => {
     if (!video || !enabled || segments.length === 0) return;
     // Whether *we* muted, and what the viewer had it on before we did, so
@@ -31,7 +42,9 @@ export function useSponsorSkip(
     const onTime = () => {
       const t = video.currentTime;
       const skip = segmentToSkip(segments, t, actions);
-      if (skip) {
+      const key = skip && segmentKey(skip);
+      if (skip && key && !skipped.current.has(key)) {
+        skipped.current.add(key);
         restore();
         video.currentTime = skip.end;
         onSkip?.(skip);
@@ -53,4 +66,8 @@ export function useSponsorSkip(
       restore();
     };
   }, [video, segments, enabled, actions, onSkip]);
+}
+
+function segmentKey(s: SponsorSegment): string {
+  return `${s.category}:${s.start}:${s.end}`;
 }

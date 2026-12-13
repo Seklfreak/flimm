@@ -69,6 +69,8 @@ struct TVPlayerViewController: UIViewControllerRepresentable {
         /// What the transport-bar buttons were last built for. They depend on
         /// the list around the video, which arrives after the item does.
         private var appliedNav: NavAvailability?
+        /// The skipped segment the "Go back" action was last built for.
+        private var appliedSkipped: SponsorSegment?
         /// Which tabs have been pinned to the panel's width (once each).
         private var pinnedPanels = Set<ObjectIdentifier>()
         /// A ground per tab; see ``dress(_:ground:)``. One cannot be shared:
@@ -118,6 +120,30 @@ struct TVPlayerViewController: UIViewControllerRepresentable {
             if nav != appliedNav {
                 appliedNav = nav
                 controller.transportBarCustomMenuItems = transportBarItems(nav)
+            }
+            // "Skipped the sponsor · Go back" is AVKit's contextual action —
+            // the button the platform's own players use for "Skip Intro" —
+            // rather than a view of ours: it sits where viewers look for it
+            // and takes focus from the remote without the transport bar.
+            // The model drops the segment after a few seconds (`SkipNotice`),
+            // which takes the button away again.
+            // Not once the video has ended: a skip that ran into the end has
+            // nothing after it to go back from.
+            let skipped = model.hasEnded ? nil : model.skipNotice.segment
+            if skipped != appliedSkipped {
+                appliedSkipped = skipped
+                controller.contextualActions = skipped.map { segment in
+                    // Two words: the button is narrow and marquees anything
+                    // longer, and it appears the moment the skip happens, so
+                    // what it goes back to needs no saying.
+                    [UIAction(
+                        title: "Go back",
+                        image: UIImage(systemName: "gobackward"),
+                        discoverabilityTitle: "Go back to the skipped \(SponsorRules.label(segment.category).lowercased())"
+                    ) { [model] _ in
+                        Task { @MainActor in model.goBackToSkipped() }
+                    }]
+                } ?? []
             }
             guard appliedGeneration != model.itemGeneration else { return }
             guard let item = controller.player?.currentItem else { return }

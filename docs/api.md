@@ -204,6 +204,12 @@ it alone — still tinted on the timeline, since the tint says what a stretch of
 video is, not what will happen to it. A `mute` segment is muted for anything
 but `off`: the viewer asked to be offered the skip, not to hear the sponsor
 read while they decide. `skip_sponsors` is the master switch above all of it.
+A `skip` segment is skipped once per video: seeking back into one that was
+already skipped plays it, so the viewer can still watch what was skipped. Right
+after a skip every client offers *Skipped the sponsor · Go back* (on tvOS the
+player's contextual action, titled *Go back*) for six seconds of playback past
+the segment, or until playback leaves that stretch; it is not shown over the
+end of the video.
 
 A `poi` or `full` segment is never tinted: neither marks a stretch of the
 timeline. The `poi` gets a marker and a *Jump to the highlight* control

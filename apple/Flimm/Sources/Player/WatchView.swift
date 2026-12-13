@@ -207,6 +207,40 @@ struct WatchView: View {
         }
     }
 
+    /// The two SponsorBlock chips over the picture: "Skip the intro" for a
+    /// category set to "ask", and "Skipped the sponsor · Go back" after an
+    /// automatic skip.
+    @ViewBuilder
+    private func sponsorChips(_ model: WatchModel) -> some View {
+        // A category the viewer set to "ask", offered for as long as
+        // playback is inside it — and *not* inside `PlayerControls`,
+        // which hides itself after a few seconds: a skip button you
+        // have to tap the screen to see is one tap worse than useless.
+        if let offer = SponsorRules.segmentToOffer(
+            at: model.engine.currentTime, in: model.video?.sponsorblock ?? [], prefs: model.prefs
+        ) {
+            SkipSegmentButton(category: offer.category) { model.seek(to: offer.end) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .padding(.trailing, 14)
+                // Above the cue, wherever the cue has ended up.
+                .padding(.bottom, cueLift + 40)
+        }
+        // "Skipped the sponsor · Go back", for a few seconds after an
+        // automatic skip — outside the controls for the same reason. Top
+        // left, where the resume toast goes, because captions never do: a
+        // two-line cue reaches past any fixed lift above it. Not over the end
+        // card: a skip that runs into the end has nothing after it.
+        if let skipped = model.skipNotice.segment, !model.hasEnded {
+            SkippedSegmentNote(category: skipped.category) { model.goBackToSkipped() }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                // Clear of the controls' top row, and of the resume toast,
+                // which shows only with the controls.
+                .padding(.top, !controlsVisible ? 14 : model.resumedFrom == nil ? 52 : 96)
+                .padding(.leading, 14)
+                .transition(.opacity)
+        }
+    }
+
     private func stage(_ model: WatchModel) -> some View {
         // Everything but "the video is on screen": the codec wall, the
         // audio-only apology, an outright failure, and the wait while the
@@ -252,19 +286,7 @@ struct WatchView: View {
                 .padding(8)
             }
             if !blocked {
-                // A category the viewer set to "ask", offered for as long as
-                // playback is inside it — and *not* inside `PlayerControls`,
-                // which hides itself after a few seconds: a skip button you
-                // have to tap the screen to see is one tap worse than useless.
-                if let offer = SponsorRules.segmentToOffer(
-                    at: model.engine.currentTime, in: model.video?.sponsorblock ?? [], prefs: model.prefs
-                ) {
-                    SkipSegmentButton(category: offer.category) { model.seek(to: offer.end) }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .padding(.trailing, 14)
-                        // Above the cue, wherever the cue has ended up.
-                        .padding(.bottom, cueLift + 40)
-                }
+                sponsorChips(model)
                 SubtitleOverlay(text: model.activeCue, size: model.prefs.subtitleSize)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .padding(.bottom, cueLift)

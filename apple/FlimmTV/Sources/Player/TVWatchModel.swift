@@ -71,6 +71,9 @@ final class TVWatchModel {
     private(set) var audioUnavailable = false
     /// Non-nil right after a resume, so the info panel can offer "Start over".
     private(set) var resumedFrom: Double?
+    /// "Skipped the sponsor · Go back", while it is on offer — as a
+    /// contextual action.
+    private(set) var skipNotice = SkipNotice()
     private(set) var isWatched = false
     /// "Not interested" on the video being watched; see the phone's model.
     private(set) var isDismissed = false
@@ -188,6 +191,7 @@ final class TVWatchModel {
         loadError = nil
         codecIssue = nil
         resumedFrom = nil
+        skipNotice.clear()
         activeCue = nil
         interstitials = []
         compatibleSince = nil
@@ -346,13 +350,6 @@ final class TVWatchModel {
         steering.steer(to: target)
         resumedFrom = nil
         Task { await heartbeat.flush() }
-    }
-
-    /// "Start over": clear the server-side position, then rewind.
-    func startOver() async {
-        resumedFrom = nil
-        try? await client.startOver(videoId)
-        seek(to: 0)
     }
 
     func setSpeed(_ rate: Double) async {
@@ -540,6 +537,7 @@ final class TVWatchModel {
         // The "Resumed from …" offer retires itself once it has been on
         // screen for a minute of playback; see ``ResumeNotice``.
         resumedFrom = ResumeNotice.retained(resumedFrom, currentTime: seconds)
+        skipNotice.update(currentTime: seconds)
         activeCue = WebVTT.cue(at: seconds, in: cues)?.text
         // The same three rules the phone follows, from the same place.
         let sponsor = services.tick(
@@ -556,6 +554,7 @@ final class TVWatchModel {
         )
         if let to = sponsor.skipTo { player.seek(to: CMTime(seconds: to, preferredTimescale: 600)) }
         if let muted = sponsor.muted { player.isMuted = muted }
+        if let skipped = sponsor.skipped { skipNotice.skipped(skipped) }
         pushNowPlaying(force: false)
     }
 
@@ -625,8 +624,7 @@ final class TVWatchModel {
 /// navigation around it, subtitles and artwork. None of it blocks the
 /// picture, and none of it decides anything — which is why it sits outside
 /// the model's own body rather than in it.
-private extension TVWatchModel {
-    func loadSidecars(_ detail: Video) async {
+private extension TVWatchModel {    func loadSidecars(_ detail: Video) async {
         async let chapterList = fetchChapters()
         async let navigation = fetchNav()
         async let next = fetchUpNext()
@@ -822,5 +820,22 @@ private extension TVWatchModel {
         guard result.watched, !isWatched else { return }
         isWatched = true
         await app.videoListStateChanged()
+    }
+}
+
+extension TVWatchModel {
+    /// "Start over": clear the server-side position, then rewind.
+    func startOver() async {
+        resumedFrom = nil
+        try? await client.startOver(videoId)
+        seek(to: 0)
+    }
+
+    /// "Go back": play the segment SponsorBlock just skipped. It was skipped
+    /// once already, so it is not skipped again.
+    func goBackToSkipped() {
+        guard let segment = skipNotice.segment else { return }
+        skipNotice.clear()
+        seek(to: segment.start)
     }
 }

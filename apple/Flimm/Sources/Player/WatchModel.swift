@@ -79,7 +79,8 @@ final class WatchModel {
     var isDismissed = false
     private(set) var isLoading = true
     private(set) var audioOnly: Bool
-    private(set) var lastSkippedSponsor: String?
+    /// "Skipped the sponsor · Go back", while it is on offer.
+    private(set) var skipNotice = SkipNotice()
     /// Why the gate landed where it did, and what the player was handed —
     /// recorded at the moment of the decision, for the playback stats panel.
     /// Nothing branches on either: a panel that worked out for itself why a
@@ -167,6 +168,7 @@ final class WatchModel {
         codecIssue = nil
         audioUnavailable = false
         resumedFrom = nil
+        skipNotice.clear()
         activeCue = nil
         activeChapter = -1
         compatibleSince = nil
@@ -561,6 +563,7 @@ final class WatchModel {
         // The "Resumed from …" offer retires itself once it has been on
         // screen for a minute of playback; see ``ResumeNotice``.
         resumedFrom = ResumeNotice.retained(resumedFrom, currentTime: time)
+        skipNotice.update(currentTime: time)
         activeCue = WebVTT.cue(at: time, in: cues)?.text
         activeChapter = ChapterMath.index(of: time, in: chapters)
         // Loudness, stall reporting and SponsorBlock: three rules the TV has to
@@ -579,7 +582,7 @@ final class WatchModel {
         )
         if let to = sponsor.skipTo { engine.seek(to: to) }
         if let muted = sponsor.muted { engine.setMuted(muted) }
-        if let label = sponsor.skippedLabel { lastSkippedSponsor = label }
+        if let skipped = sponsor.skipped { skipNotice.skipped(skipped) }
         pushNowPlaying(force: false)
     }
 
@@ -675,5 +678,15 @@ private extension WatchModel {
         nowPlaying.onNext = { [weak self] in Task { await self?.goNext() } }
         nowPlaying.onPrevious = { [weak self] in Task { await self?.goPrevious() } }
         nowPlaying.onSeek = { [weak self] seconds in self?.seek(to: seconds) }
+    }
+}
+
+extension WatchModel {
+    /// "Go back": play the segment SponsorBlock just skipped. It was skipped
+    /// once already, so it is not skipped again.
+    func goBackToSkipped() {
+        guard let segment = skipNotice.segment else { return }
+        skipNotice.clear()
+        seek(to: segment.start)
     }
 }
