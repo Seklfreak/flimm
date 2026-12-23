@@ -194,6 +194,8 @@ jobs:
       # on it.
       - name: Upload dSYMs to Sentry
         if: steps.gate.outputs.ready == 'true'
+        # Never let a Sentry hiccup block the TestFlight upload below.
+        continue-on-error: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SCHEME: ${{ matrix.scheme }}
@@ -202,7 +204,9 @@ jobs:
             echo "::notice::SENTRY_AUTH_TOKEN not set — skipping dSYM upload."
             exit 0
           fi
-          brew install getsentry/tools/sentry-cli
+          # The Homebrew formula was renamed (sentry-cli -> sentry); Sentry's
+          # own installer doesn't depend on the tap's naming.
+          curl -sL https://sentry.io/get-cli/ | bash
           sentry-cli debug-files upload \
             --org winktech --project flimm-ios \
             "build/$SCHEME.xcarchive/dSYMs" || echo "::warning::Sentry dSYM upload failed"
