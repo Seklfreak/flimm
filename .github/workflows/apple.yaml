@@ -16,8 +16,8 @@ on:
 
 jobs:
   build:
-    # macos-26 for the iOS 26 SDK.
-    runs-on: macos-26
+    # xcode-27 for the iOS 27 SDK, matching what testflight.yaml ships with.
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: apple

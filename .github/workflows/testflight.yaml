@@ -42,9 +42,10 @@ defaults:
 
 jobs:
   testflight:
-    # macos-26 ships Xcode 26 / the iOS 26 SDK, which App Store Connect
-    # requires for uploads.
-    runs-on: macos-26
+    # xcode-27 ships Xcode 27 / the iOS 27 SDK, which App Store Connect
+    # requires for uploads from April 2027 (ITMS-90725). GitHub labels these
+    # images by Xcode version rather than macOS; they are arm64 only.
+    runs-on: xcode-27
     strategy:
       fail-fast: false
       matrix:
